@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Messages - SkillSwap</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .fade-in { animation: fadeIn 1s ease-in; }
+        @keyframes fadeIn {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .chat-container { height: 400px; overflow-y: auto; background: #f9fafb; border-radius: 8px; padding: 16px; }
+        .message { margin-bottom: 12px; padding: 12px; border-radius: 20px; max-width: 70%; }
+        .message.sent { background: #3b82f6; color: white; margin-left: auto; }
+        .message.received { background: #e5e7eb; color: #1f2937; margin-right: auto; }
+        .message time { display: block; font-size: 0.75rem; margin-top: 4px; opacity: 0.8; }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <!-- Navbar -->
+    <header class="bg-white shadow sticky top-0 z-50">
+        <nav class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="text-2xl font-bold text-blue-600">SkillSwap</div>
+            <div class="hidden md:flex space-x-6">
+                <a href="/" class="text-gray-600 hover:text-blue-600 transition duration-300">Home</a>
+                <a href="/search" class="text-gray-600 hover:text-blue-600 transition duration-300">Explore Skills</a>
+                <a href="/exchanges" class="text-gray-600 hover:text-blue-600 transition duration-300">Exchanges</a>
+                <a href="/messages" class="text-gray-600 hover:text-blue-600 transition duration-300">Messages</a>
+                <a href="/logout" class="text-red-600 hover:text-red-700 transition duration-300">Logout</a>
+            </div>
+            <button id="menuToggle" class="md:hidden text-gray-600 focus:outline-none">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+                </svg>
+            </button>
+        </nav>
+        <div id="mobileMenu" class="hidden md:hidden bg-white shadow">
+            <div class="container mx-auto px-4 py-2 space-y-2">
+                <a href="/" class="block text-gray-600 hover:text-blue-600">Home</a>
+                <a href="/search" class="block text-gray-600 hover:text-blue-600">Explore Skills</a>
+                <a href="/exchanges" class="block text-gray-600 hover:text-blue-600">Exchanges</a>
+                <a href="/messages" class="block text-gray-600 hover:text-blue-600">Messages</a>
+                <a href="/logout" class="block text-red-600 hover:text-red-700">Logout</a>
+            </div>
+        </div>
+    </header>
+    <!-- Header Section -->
+    <section class="bg-blue-600 text-white py-12">
+        <div class="container mx-auto px-4 text-center fade-in">
+            <h1 class="text-3xl md:text-4xl font-bold mb-2">Your Messages</h1>
+            <p class="text-lg">Chat with peers about your skill swaps</p>
+        </div>
+    </section>
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-8 flex flex-col md:flex-row gap-8">
+        <!-- Exchanges List (Sidebar) -->
+        <div class="w-full md:w-1/3 bg-white p-6 rounded-lg shadow">
+            <h3 class="text-xl font-bold mb-4">Accepted Exchanges</h3>
+            {% if not exchanges %}
+                <p class="text-gray-600">No accepted exchanges. Accept a request to start chatting!</p>
+            {% else %}
+                <ul class="space-y-4">
+                    {% for exchange in exchanges %}
+                        <li>
+                            <a href="/messages?exchange_id={{ exchange.id }}" class="block p-4 rounded-lg hover:bg-gray-100 transition duration-300 {% if selected_exchange_id == exchange.id %}bg-blue-100{% endif %}">
+                                <strong>{{ exchange.partner_username }}</strong>
+                                <p class="text-sm text-gray-600">{{ exchange.requester_skill }} ↔ {{ exchange.recipient_skill }}</p>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+        <!-- Chat Area -->
+        <div class="w-full md:w-2/3 bg-white p-6 rounded-lg shadow">
+            {% if selected_exchange_id %}
+                <h3 class="text-xl font-bold mb-4">Chat with {{ exchanges | selectattr('id', 'equalto', selected_exchange_id) | map(attribute='partner_username') | list | first }}</h3>
+                <div class="chat-container mb-4">
+                    {% if not messages %}
+                        <p class="text-center text-gray-600">No messages yet. Start the conversation!</p>
+                    {% else %}
+                        {% for msg in messages %}
+                            <div class="message {% if msg.sender_id == session['user_id'] %}sent{% else %}received{% endif %}">
+                                <p>{{ msg.message }}</p>
+                                <time>{{ msg.sent_at }}</time>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+                <form method="POST" class="flex space-x-2">
+                    <input type="hidden" name="exchange_id" value="{{ selected_exchange_id }}">
+                    <input type="hidden" name="send_message" value="1">
+                    <textarea name="message" placeholder="Type your message..." required class="flex-1 p-3 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
+                    <button type="submit" class="bg-blue-600 text-white p-3 rounded hover:bg-blue-700 transition duration-300">Send</button>
+                </form>
+            {% else %}
+                <p class="text-center text-gray-600">Select an exchange to start chatting.</p>
+            {% endif %}
+        </div>
+    </div>
+    <!-- Footer -->
+    <footer class="bg-blue-600 text-white py-6">
+        <div class="container mx-auto px-4 text-center">
+            <p class="mb-2">© 2025 SkillSwap. All rights reserved.</p>
+            <div class="space-x-4">
+                <a href="/" class="hover:text-gray-200">Home</a>
+                <a href="/search" class="hover:text-gray-200">Explore</a>
+                <a href="/exchanges" class="hover:text-gray-200">Exchanges</a>
+                <a href="/messages" class="hover:text-gray-200">Messages</a>
+            </div>
+        </div>
+    </footer>
+    <script>
+        // Mobile menu toggle
+        const menuToggle = document.getElementById('menuToggle');
+        const mobileMenu = document.getElementById('mobileMenu');
+        menuToggle.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+        // Auto-scroll chat to bottom
+        const chatContainer = document.querySelector('.chat-container');
+        if (chatContainer) {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+    </script>
+</body>
+</html>

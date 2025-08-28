@@ -1,0 +1,211 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Profile - SkillSwap</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); }
+        .modal-content { background: white; margin: 15% auto; padding: 20px; max-width: 500px; border-radius: 8px; }
+        .fade-in { animation: fadeIn 1s ease-in; }
+        @keyframes fadeIn {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .main-content {
+            background-image: url('/static/img/home1.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            background-color: rgba(255, 255, 255, 0.44);
+            background-blend-mode: overlay;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <!-- Navbar -->
+    <header class="bg-white shadow sticky top-0 z-50">
+        <nav class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="text-2xl font-bold text-blue-600">SkillSwap</div>
+            <div class="hidden md:flex space-x-6">
+                <a href="/" class="text-gray-600 hover:text-blue-600 transition duration-300">Home</a>
+                <a href="/search" class="text-gray-600 hover:text-blue-600 transition duration-300">Explore Skills</a>
+                <a href="/exchanges" class="text-gray-600 hover:text-blue-600 transition duration-300">Exchanges</a>
+                <a href="/messages" class="text-gray-600 hover:text-blue-600 transition duration-300">Messages</a>
+                <a href="/logout" class="text-red-600 hover:text-red-700 transition duration-300">Logout</a>
+            </div>
+            <button id="menuToggle" class="md:hidden text-gray-600 focus:outline-none">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+                </svg>
+            </button>
+        </nav>
+        <div id="mobileMenu" class="hidden md:hidden bg-white shadow">
+            <div class="container mx-auto px-4 py-2 space-y-2">
+                <a href="/" class="block text-gray-600 hover:text-blue-600">Home</a>
+                <a href="/search" class="block text-gray-600 hover:text-blue-600">Explore Skills</a>
+                <a href="/exchanges" class="block text-gray-600 hover:text-blue-600">Exchanges</a>
+                <a href="/messages" class="block text-gray-600 hover:text-blue-600">Messages</a>
+                <a href="/logout" class="block text-red-600 hover:text-red-700">Logout</a>
+            </div>
+        </div>
+    </header>
+    <!-- Profile Header -->
+    <section class="bg-blue-600 text-white py-12">
+        <div class="container mx-auto px-4 text-center fade-in">
+            <h1 class="text-3xl md:text-4xl font-bold mb-2">Welcome, {{ username }}</h1>
+            <p class="text-lg">Manage your skills and start swapping today!</p>
+        </div>
+    </section>
+    <!-- Main Content -->
+    <div class="main-content container mx-auto px-4 py-8">
+    <!-- Add Skill -->
+        {% if session['user_id'] %}
+        <div class="mb-8 text-center">
+            <button id="openModal" class="bg-green-600 text-white px-6 py-3 rounded-full font-semibold hover:bg-green-700 transition duration-300">Add New Skill</button>
+            <div id="addSkillModal" class="modal">
+                <div class="modal-content">
+                    <h3 class="text-xl font-bold mb-4">Add Skill</h3>
+                    <form id="addSkillForm" class="space-y-4">
+                        <select name="type" class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            <option value="teach">I can teach</option>
+                            <option value="learn">I want to learn</option>
+                        </select>
+                        <input type="text" name="skill_name" placeholder="Skill Name" required class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        <textarea name="description" placeholder="Description" class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
+                        <button type="submit" class="bg-green-600 text-white p-2 w-full rounded hover:bg-green-700 transition duration-300">Add</button>
+                        <button type="button" id="closeModal" class="bg-gray-600 text-white p-2 w-full rounded hover:bg-gray-700 transition duration-300">Cancel</button>
+                        <p id="addSkillFeedback" class="text-sm text-green-600 hidden"></p>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        <!-- Skills I Teach -->
+        <h3 class="text-2xl font-bold mb-4 text-center">Skills I Teach</h3>
+        <div class="flex flex-wrap justify-center gap-6 mb-12">
+            {% if teach_skills %}
+                {% for row in teach_skills %}
+                    <div class="bg-white p-6 rounded-lg shadow hover:shadow-lg transition duration-300 w-full sm:w-80">
+                        {% if session['user_id'] %}
+                        <form method="POST" class="space-y-4">
+                            <input type="hidden" name="skill_id" value="{{ row.id }}">
+                            <input type="text" name="skill_name" value="{{ row.skill_name }}" required class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            <textarea name="description" class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">{{ row.description }}</textarea>
+                            <div class="flex space-x-2">
+                                <button type="submit" name="edit_skill" value="1" class="bg-blue-600 text-white p-2 flex-1 rounded hover:bg-blue-700 transition duration-300">Update</button>
+                                <button type="submit" name="delete_skill" value="1" class="bg-red-600 text-white p-2 flex-1 rounded hover:bg-red-700 transition duration-300">Delete</button>
+                            </div>
+                        </form>
+                        {% else %}
+                        <p><strong>{{ row.skill_name }}</strong>: {{ row.description }}</p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="bg-white p-6 rounded-lg shadow text-center text-gray-600 w-full sm:w-80">No teach skills found. Add one to get started!</p>
+            {% endif %}
+        </div>
+        <!-- Skills I Want to Learn -->
+        <h3 class="text-2xl font-bold mb-4 text-center">Skills I Want to Learn</h3>
+        <div class="flex flex-wrap justify-center gap-6">
+            {% if learn_skills %}
+                {% for row in learn_skills %}
+                    <div class="bg-white p-6 rounded-lg shadow hover:shadow-lg transition duration-300 w-full sm:w-80">
+                        {% if session['user_id'] %}
+                        <form method="POST" class="space-y-4">
+                            <input type="hidden" name="skill_id" value="{{ row.id }}">
+                            <input type="text" name="skill_name" value="{{ row.skill_name }}" required class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            <textarea name="description" class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">{{ row.description }}</textarea>
+                            <div class="flex space-x-2">
+                                <button type="submit" name="edit_skill" value="1" class="bg-blue-600 text-white p-2 flex-1 rounded hover:bg-blue-700 transition duration-300">Update</button>
+                                <button type="submit" name="delete_skill" value="1" class="bg-red-600 text-white p-2 flex-1 rounded hover:bg-red-700 transition duration-300">Delete</button>
+                            </div>
+                        </form>
+                        {% else %}
+                        <p><strong>{{ row.skill_name }}</strong>: {{ row.description }}</p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="bg-white p-6 rounded-lg shadow text-center text-gray-600 w-full sm:w-80">No learn skills found. Add one to get started!</p>
+            {% endif %}
+        </div>
+    </div>
+    <!-- Footer -->
+    <footer class="bg-blue-600 text-white py-6">
+        <div class="container mx-auto px-4 text-center">
+            <p class="mb-2">© 2025 SkillSwap. All rights reserved.</p>
+            <div class="space-x-4">
+                <a href="/" class="hover:text-gray-200">Home</a>
+                <a href="/search" class="hover:text-gray-200">Explore</a>
+                <a href="/exchanges" class="hover:text-gray-200">Exchanges</a>
+                <a href="/messages" class="hover:text-gray-200">Messages</a>
+            </div>
+        </div>
+    </footer>
+    <script>
+        // Mobile menu toggle
+        const menuToggle = document.getElementById('menuToggle');
+        const mobileMenu = document.getElementById('mobileMenu');
+        menuToggle.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+        // Modal and AJAX
+        const modal = document.getElementById('addSkillModal');
+        const openModalBtn = document.getElementById('openModal');
+        const closeModalBtn = document.getElementById('closeModal');
+        openModalBtn.addEventListener('click', () => {
+            modal.style.display = 'block';
+        });
+        closeModalBtn.addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+        window.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+        document.getElementById('addSkillForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            formData.append('ajax_add_skill', '1');
+            fetch('/profile', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                const feedback = document.getElementById('addSkillFeedback');
+                if (data.status === 'success') {
+                    feedback.textContent = 'Skill added successfully! Go to Exchange page if you wish to swap a skill!';
+                    feedback.classList.remove('text-red-600', 'hidden');
+                    feedback.classList.add('text-green-600');
+                    setTimeout(() => {
+                        feedback.classList.add('hidden');
+                        document.getElementById('addSkillModal').style.display = 'none';
+                        window.location.reload();
+                    }, 1500);
+                } else {
+                    feedback.textContent = 'Error adding skill: ' + data.message;
+                    feedback.classList.remove('text-green-600', 'hidden');
+                    feedback.classList.add('text-red-600');
+                }
+            });
+        });
+        document.querySelectorAll('form').forEach(form => {
+            if (!form.id) {
+                form.addEventListener('submit', function(e) {
+                    const skillName = this.querySelector('input[name="skill_name"]');
+                    if (skillName && skillName.value.trim() === '') {
+                        e.preventDefault();
+                        alert('Skill name is required.');
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

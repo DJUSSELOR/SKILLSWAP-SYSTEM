@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>User Profile</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+    <div class="container mx-auto p-4">
+        <h2 class="text-2xl font-bold mb-4">{{ username }}'s Profile</h2>
+        <a href="/search" class="text-blue-600 mb-4 inline-block">Back to Search</a>
+        <h3 class="text-xl mt-4">Skills They Teach</h3>
+        <ul class="space-y-4">
+            {% if teach_skills %}
+                {% for row in teach_skills %}
+                    <li class="bg-white p-4 rounded shadow">
+                        <p><strong>{{ row.skill_name }}</strong>: {{ row.description }}</p>
+                    </li>
+                {% endfor %}
+            {% else %}
+                <li>No teach skills found.</li>
+            {% endif %}
+        </ul>
+        <h3 class="text-xl mt-6">Skills They Want to Learn</h3>
+        <ul class="space-y-4">
+            {% if learn_skills %}
+                {% for row in learn_skills %}
+                    <li class="bg-white p-4 rounded shadow">
+                        <p><strong>{{ row.skill_name }}</strong>: {{ row.description }}</p>
+                    </li>
+                {% endfor %}
+            {% else %}
+                <li>No learn skills found.</li>
+            {% endif %}
+        </ul>
+        <h3 class="text-xl mt-6">Ratings & Reviews</h3>
+        {% if not ratings %}
+            <p>No ratings yet.</p>
+        {% else %}
+            <ul class="space-y-4">
+                {% for rating in ratings %}
+                    <li class="bg-white p-4 rounded shadow">
+                        <p><strong>{{ rating.username }}</strong> rated {{ rating.rating }}/5 for exchange: {{ rating.requester_skill }} ↔ {{ rating.recipient_skill }}</p>
+                        <p>Review: {{ rating.review if rating.review else 'No review provided' }}</p>
+                        <p class="text-sm text-gray-600">{{ rating.created_at }}</p>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if accepted_exchanges and session['user_id'] %}
+            <h3 class="text-xl mt-6">Rate This User</h3>
+            <form method="POST" class="space-y-4 max-w-md">
+                <select name="exchange_id" required class="w-full p-2 border">
+                    <option value="">Select an exchange</option>
+                    {% for exchange in accepted_exchanges %}
+                        <option value="{{ exchange.id }}">{{ exchange.requester_skill }} ↔ {{ exchange.recipient_skill }}</option>
+                    {% endfor %}
+                </select>
+                <select name="rating" required class="w-full p-2 border">
+                    <option value="">Select rating</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                </select>
+                <textarea name="review" placeholder="Optional review..." class="w-full p-2 border"></textarea>
+                <button type="submit" name="submit_rating" class="bg-blue-600 text-white p-2 w-full">Submit Rating</button>
+            </form>
+        {% endif %}
+    </div>
+</body>
+</html>
